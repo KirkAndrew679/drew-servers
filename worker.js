@@ -14,7 +14,7 @@ var NODES = {
 
 var TOKEN_ENV = { greencloud: 'PROBE_TOKEN_GREEN', voyra: 'PROBE_TOKEN_VOYRA', neoheberg: 'PROBE_TOKEN_NEO', altare: 'PROBE_TOKEN_ALT', v6hk: 'PROBE_TOKEN_HK' };
 var NL = String.fromCharCode(10);
-var ONLINE_AFTER_S = 60;
+var ONLINE_AFTER_S = 180; // ingest is sampled to ~1/min (see handleIngest), so allow a missed minute
 var PRUNE_AFTER_S = 30 * 24 * 3600;
 
 function json(data, status) {
@@ -43,6 +43,13 @@ async function handleIngest(request, env) {
   var rxTotal = num(body.rx_total);
   var txTotal = num(body.tx_total);
   var row = await env.DB.prepare('SELECT baseline_rx, baseline_tx FROM nodes WHERE id = ?').bind(id).first();
+  // D1 free tier allows 100k rows_written/day. Storing every 15s ingest from 4
+  // nodes costs ~5 rows each (nodes UPDATE + reports INSERT + 2 index entries),
+  // ~125k/day — over the limit. Sample to ~1 stored row per minute per node:
+  // only the first ingest inside each 60s window writes; the rest are acked
+  // and dropped. Dashboard refresh stays 15s, data just updates once a minute.
+  // (New nodes with no row yet always store, so first_seen is never skipped.)
+  if (row && (now % 60) >= 15) { return json({ ok: true, sampled: false }); }
   if (!row) {
     await env.DB.prepare(
       'INSERT INTO nodes (id,name,country,country_name,city,lat,lon,quota_gb,expiry,baseline_rx,baseline_tx,first_seen,last_seen) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
@@ -106,8 +113,11 @@ async function handleApi(env) {
   }
   var onlineCount = 0;
   for (var m = 0; m < nodes.length; m++) { if (nodes[m].online) { onlineCount++; } }
+  // Bucket by 60s (not 15s): ingest is sampled to ~1 stored row/min/node,
+  // so a 15s bucket would hold a random subset of nodes and the summed
+  // rate would jump around. A 60s bucket holds ~1 row per node.
   var series = await env.DB.prepare(
-    'SELECT CAST(ts/15 AS INTEGER)*15 AS b, SUM(rx_rate) AS d, SUM(tx_rate) AS u FROM reports WHERE ts > ? GROUP BY b ORDER BY b ASC LIMIT 60'
+    'SELECT CAST(ts/60 AS INTEGER)*60 AS b, SUM(rx_rate) AS d, SUM(tx_rate) AS u FROM reports WHERE ts > ? GROUP BY b ORDER BY b ASC LIMIT 60'
   ).bind(now - 600).all();
   var t = [], down = [], up = [];
   for (var s = 0; s < series.results.length; s++) {
