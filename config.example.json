@@ -1,0 +1,1 @@
+{"cores":1,"cpu_mode":"cgroup","endpoint":"https://your-panel.example.com/ingest","mem_total":536870912,"node_id":"your-node-id","token":"YOUR_PROBE_TOKEN"}
