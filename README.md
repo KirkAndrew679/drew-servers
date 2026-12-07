@@ -20,7 +20,7 @@
 ## What it does
 
 - **Live status for every node** — CPU, memory, disk, load, traffic rates and latency, refreshed every 15 seconds.
-- **Dotted world map** — each node lit up at its real location, online in red, offline in grey.
+- **World map** — Robinson silhouette of the continents. Countries with nodes are a shade deeper; online nodes are red and offline nodes are hollow.
 - **Traffic sparkline** — the last 10 minutes of up/down traffic across the whole fleet.
 - **Monthly & total traffic** — per-node counters computed from each node's first reported cumulative total.
 - **Read-only by design** — no remote terminal, no remote execution, no admin API. It only displays what the probes report.
