@@ -491,7 +491,7 @@ var HTML_LINES = [
 '$("adminLink").addEventListener("click",function(e){e.preventDefault();$("adminModal").classList.add("open")});',
 '$("adminClose").addEventListener("click",function(){$("adminModal").classList.remove("open")});',
 '$("adminModal").addEventListener("click",function(e){if(e.target===$("adminModal"))$("adminModal").classList.remove("open")});',
-'refresh();setInterval(refresh,15000);drawMap();',
+'refresh();setInterval(refresh,60000);drawMap(); // 60s, not 15s: ingest is sampled to 1/min, so a 15s refresh re-reads identical rows 3 times out of 4',
 '</script>',
 '</body>',
 '</html>'
