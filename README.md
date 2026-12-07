@@ -1,14 +1,39 @@
-# Drew Servers
+<p align="center">
+  <img src="assets/logo.svg" width="120" alt="Drew Servers logo">
+</p>
 
-A self-built, read-only VPS status panel: a Cloudflare Worker + D1 dashboard
-(`worker.js`) and a dependency-free Python probe agent (`agent.py`).
+<h1 align="center">Drew Servers</h1>
 
-The dashboard shows live CPU / memory / disk / traffic / latency for each
-node on a dotted world map, with a 10-minute traffic sparkline, per-node
-cards, and monthly/total traffic counters. No remote terminal, no remote
-execution, no admin API — it only displays what the probes report.
+<p align="center">
+  A self-built, read-only VPS status panel.<br>
+  Cloudflare Worker + D1 dashboard &middot; dependency-free Python probe agent.
+</p>
 
-## Files
+<p align="center">
+  <img src="https://img.shields.io/badge/Cloudflare-Workers-F6821F?logo=cloudflare&logoColor=white" alt="Cloudflare Workers">
+  <img src="https://img.shields.io/badge/Cloudflare-D1-F6821F?logo=cloudflare&logoColor=white" alt="Cloudflare D1">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python 3">
+  <img src="https://img.shields.io/badge/Deps-0-3f9e4d" alt="Zero dependencies">
+  <img src="https://img.shields.io/badge/License-MIT-8b8478" alt="MIT">
+</p>
+
+## What it does
+
+- **Live status for every node** — CPU, memory, disk, load, traffic rates and latency, refreshed every 15 seconds.
+- **Dotted world map** — each node lit up at its real location, online in red, offline in grey.
+- **Traffic sparkline** — the last 10 minutes of up/down traffic across the whole fleet.
+- **Monthly & total traffic** — per-node counters computed from each node's first reported cumulative total.
+- **Read-only by design** — no remote terminal, no remote execution, no admin API. It only displays what the probes report.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    A[Probe agent\nagent.py\non each VPS] -- HTTPS POST /ingest\nX-Probe-Token --> W[Cloudflare Worker\nworker.js]
+    W -- SQL --> D[(D1 database\nnodes + reports)]
+    B[Browser] -- GET /api/nodes --> W
+    W -- JSON --> B
+```
 
 | File | What it is |
 | --- | --- |
@@ -16,6 +41,7 @@ execution, no admin API — it only displays what the probes report.
 | `agent.py` | Probe agent (Python 3 stdlib only, no dependencies). Collects metrics every 15 s and POSTs them to `/ingest`. Runs on each node. |
 | `schema.sql` | D1 tables (`nodes`, `reports`) and indexes. |
 | `config.example.json` | Example per-node agent config. Copy to `/opt/probe/config.json` on the node and fill in real values. |
+| `assets/logo.svg` | Project logo. |
 
 ## Deploy
 
@@ -87,3 +113,7 @@ let the per-node `X-Probe-Token` header authenticate the probes.
   rejects unknown nodes and wrong tokens with 401.
 - This repository contains no credentials. The node list in `worker.js` is
   the author's own fleet — replace it with yours.
+
+## License
+
+MIT — do what you want with it, just keep the notice.
